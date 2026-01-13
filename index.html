@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Sistem Informasi DKR Cihara</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--primary:#0a3d62;--accent:#1e90ff;
+--bg:#f2f4f8;--card:#fff;--text:#111
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter;background:var(--bg)}
+header{
+background:var(--primary);color:#fff;
+padding:15px 30px;
+display:flex;justify-content:space-between;align-items:center;
+position:sticky;top:0;z-index:10
+}
+nav a{color:#fff;margin-left:15px;text-decoration:none;font-weight:600;cursor:pointer}
+.container{max-width:1200px;margin:auto;padding:20px}
+input,select,textarea,button{
+width:100%;padding:10px;margin-bottom:10px;
+border-radius:8px;border:1px solid #ccc
+}
+button{background:var(--accent);color:#fff;border:none;font-weight:600;cursor:pointer}
+.search{margin:20px 0}
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+gap:20px
+}
+.card{
+background:#fff;border-radius:14px;
+overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.1)
+}
+.card img{width:100%;height:200px;object-fit:cover}
+.card-content{padding:15px}
+.tag{background:var(--accent);color:#fff;padding:4px 12px;border-radius:20px;font-size:12px}
+.admin-box{background:#fff;padding:20px;border-radius:14px}
+.detail img{width:100%;max-height:420px;object-fit:cover;border-radius:14px}
+.footer{text-align:center;color:#777;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Sistem Informasi DKR Cihara</h2>
+<nav id="nav"></nav>
+</header>
+
+<div class="container">
+<input class="search" placeholder="Cari berita..." onkeyup="search(this.value)">
+<div id="app"></div>
+</div>
+
+<div class="footer">© DKR Cihara 2026</div>
+
+<script>
+/* ===== GLOBAL ===== */
+let admin=false, berita=[];
+
+/* ===== JSONBIN ===== */
+const BIN_ID="6965bc7d43b1c97be92caee7";
+const API_KEY="$2a$10$O9f8.Bu9vZwngMOJzi/7buklHcGedGanu.I.jcMt1q8tk4egnhXSi";
+const API_URL=`https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+/* ===== NAV ===== */
+function navbar(){
+nav.innerHTML=`
+<a onclick="home()">Beranda</a>
+<a onclick="filter('Umum')">Umum</a>
+<a onclick="filter('DKR Cihara')">DKR Cihara</a>
+<a onclick="filter('Kwartir Ranting Cihara')">Kwartir Ranting</a>
+${admin?`<a onclick="dashboard()">Admin</a><a onclick="logout()">Logout</a>`:`<a onclick="loginForm()">Login</a>`}`;
+}
+navbar();
+
+/* ===== LOAD GLOBAL DATA ===== */
+async function loadBerita(){
+const res=await fetch(API_URL,{
+headers:{'X-Master-Key':API_KEY,'Cache-Control':'no-cache'}
+});
+const data=await res.json();
+berita=data.record||[];
+home();
+}
+
+/* ===== HOME ===== */
+function home(){
+app.innerHTML=`<div class="grid">
+${berita.map((b,i)=>`
+<div class="card">
+<img src="${b.gambar}">
+<div class="card-content">
+<span class="tag">${b.kategori}</span>
+<h3>${b.judul}</h3>
+<button onclick="detail(${i})">Baca</button>
+</div></div>`).join("")}
+</div>`;
+}
+
+/* ===== DETAIL ===== */
+function detail(i){
+let b=berita[i];
+app.innerHTML=`
+<h2>${b.judul}</h2>
+<img src="${b.gambar}">
+<p>${b.isi}</p>
+<button onclick="home()">Kembali</button>
+${admin?`<button style="background:red" onclick="hapusBerita(${i})">Hapus</button>`:''}`;
+}
+
+/* ===== SEARCH ===== */
+function search(q){
+q=q.toLowerCase();
+let f=berita.filter(b=>b.judul.toLowerCase().includes(q)||b.isi.toLowerCase().includes(q));
+app.innerHTML=`<div class="grid">
+${f.map(b=>`
+<div class="card">
+<img src="${b.gambar}">
+<div class="card-content">
+<span class="tag">${b.kategori}</span>
+<h3>${b.judul}</h3>
+<button onclick="detail(${berita.indexOf(b)})">Baca</button>
+</div></div>`).join("")||"Tidak ditemukan"}
+</div>`;
+}
+
+/* ===== FILTER ===== */
+function filter(k){
+app.innerHTML=`<div class="grid">
+${berita.filter(b=>b.kategori==k).map(b=>`
+<div class="card">
+<img src="${b.gambar}">
+<div class="card-content">
+<span class="tag">${b.kategori}</span>
+<h3>${b.judul}</h3>
+<button onclick="detail(${berita.indexOf(b)})">Baca</button>
+</div></div>`).join("")}
+</div>`;
+}
+
+/* ===== ADMIN LOGIN ===== */
+function loginForm(){
+app.innerHTML=`
+<div class="admin-box">
+<h3>Login Admin</h3>
+<input id="u" placeholder="Username">
+<input id="p" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>`;
+}
+function login(){
+if(u.value=="dkrcihara"&&p.value=="dkrcihara2025-2028"){
+admin=true;navbar();dashboard();
+}else alert("Login salah");
+}
+function logout(){admin=false;navbar();home();}
+
+/* ===== DASHBOARD ===== */
+function dashboard(){
+app.innerHTML=`
+<div class="admin-box">
+<h3>Tambah Berita</h3>
+<input id="j" placeholder="Judul">
+<select id="k">
+<option>Umum</option>
+<option>DKR Cihara</option>
+<option>Kwartir Ranting Cihara</option>
+</select>
+<textarea id="i" placeholder="Isi berita"></textarea>
+<input type="file" id="g">
+<button onclick="addOnline()">Simpan</button>
+
+<hr>
+<h3>Daftar Berita</h3>
+${berita.map((b,i)=>`
+<div>
+<b>${b.judul}</b><br>
+<button onclick="detail(${i})">Lihat</button>
+<button style="background:red" onclick="hapusBerita(${i})">Hapus</button>
+</div>`).join("")}
+</div>`;
+}
+
+/* ===== ADD GLOBAL ===== */
+async function addOnline(){
+let reader=new FileReader();
+reader.onload=async e=>{
+const res=await fetch(API_URL,{headers:{'X-Master-Key':API_KEY}});
+const data=await res.json();
+let all=data.record||[];
+
+all.unshift({
+id:Date.now(),
+judul:j.value,
+kategori:k.value,
+isi:i.value,
+gambar:e.target.result
+});
+
+await fetch(API_URL,{
+method:"PUT",
+headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+body:JSON.stringify(all)
+});
+
+alert("Berita tersimpan global");
+loadBerita();
+};
+reader.readAsDataURL(g.files[0]);
+}
+
+/* ===== DELETE PERMANENT ===== */
+async function hapusBerita(i){
+if(!confirm("Hapus permanen?"))return;
+
+const res=await fetch(API_URL,{headers:{'X-Master-Key':API_KEY}});
+const data=await res.json();
+let all=data.record||[];
+
+all.splice(i,1);
+
+await fetch(API_URL,{
+method:"PUT",
+headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+body:JSON.stringify(all)
+});
+
+alert("Berita dihapus permanen");
+loadBerita();
+}
+
+window.onload=loadBerita;
+</script>
+</body>
+</html>
